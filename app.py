@@ -634,7 +634,9 @@ def api_start():
         return jsonify(error="Sadece Instagram, X (Twitter) ve TikTok linkleri destekleniyor."), 400
     p = urlparse(url)
     if p.hostname and p.hostname.lower().split(".")[-2:] in (["x", "com"], ["twitter", "com"]):
-        url = f"https://{p.hostname}{p.path}"  # ?s=46&t=... gibi parametreleri at
+        mm = re.match(r"^(/[^/]+/status/\d+)", p.path)
+        # ?s=46&t=... ve /video/1 gibi ekleri at: tweet'teki ilk videoyu kendisi bulsun
+        url = f"https://{p.hostname}{mm.group(1) if mm else p.path}"
     if rate_limited(client_ip()):
         return jsonify(error="Çok fazla istek gönderdin, birkaç dakika sonra tekrar dene."), 429
 
