@@ -14,7 +14,7 @@ from collections import defaultdict, deque
 from urllib.parse import urlparse
 
 import yt_dlp
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file
 
 # ---------------------------------------------------------------- ayarlar
 ALLOWED_DOMAINS = ("instagram.com", "instagr.am", "twitter.com", "x.com", "tiktok.com")
@@ -25,7 +25,7 @@ RATE_LIMIT = (20, 10 * 60)        # IP başına 10 dakikada en fazla 20 indirme
 COOKIES_FILE = os.environ.get("COOKIES_FILE")  # Instagram giriş isteyen videolar için (opsiyonel)
 
 os.makedirs(TMP_ROOT, exist_ok=True)
-app = Flask(__name__, static_folder="static", static_url_path="/static")
+app = Flask(__name__, static_folder=None)
 
 JOBS: dict[str, dict] = {}
 JOBS_LOCK = threading.Lock()
@@ -179,10 +179,350 @@ for _d in os.listdir(TMP_ROOT):
 threading.Thread(target=cleanup_loop, daemon=True).start()
 
 
+# ---------------------------------------------------------------- sayfa
+INDEX_HTML = r'''<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Video İndirici</title>
+<style>
+:root {
+  --bg: #0e1116;
+  --card: #171b22;
+  --line: #262c36;
+  --text: #eef1f6;
+  --muted: #8f9aab;
+  --accent: #ff4d6d;
+  --accent-2: #ff8a4c;
+  --ok: #25d366;
+  --err: #ff6b6b;
+  --r: 18px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
+body { min-height: 100vh; background:
+  radial-gradient(900px 500px at 85% -10%, rgba(255,77,109,.16), transparent 60%),
+  radial-gradient(700px 400px at -10% 10%, rgba(255,138,76,.10), transparent 60%), var(--bg); }
+.wrap { max-width: 520px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+header { margin-bottom: 22px; }
+h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
+.sub { margin: 0; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card[hidden] { display: none; }
+
+.field { position: relative; }
+input[type=url] { width: 100%; padding: 15px 44px 15px 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: #11151b; color: var(--text); font-size: 16px; outline: none; }
+input[type=url]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,77,109,.18); }
+input::placeholder { color: #5d6776; }
+.icon { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
+.icon[hidden] { display: none; }
+
+.btn { border: 0; border-radius: 14px; padding: 13px 16px; font-size: 16px; font-weight: 600; cursor: pointer;
+  color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform .08s ease, opacity .15s; }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.big { padding: 16px; font-size: 17px; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+.btn.share { background: var(--ok); color: #06210f; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.ico { font-size: 18px; }
+
+.hint { margin: 0; font-size: 13.5px; color: var(--muted); }
+.hint.err { color: var(--err); }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chip { padding: 4px 10px; border-radius: 999px; background: #222a35; font-size: 13px; font-weight: 600; }
+.label { color: var(--muted); font-size: 14.5px; }
+.bar { height: 10px; border-radius: 99px; background: #222a35; overflow: hidden; }
+.fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width .3s ease; }
+.meta { margin: 0; font-size: 13.5px; color: var(--muted); min-height: 1.3em; }
+
+video { width: 100%; max-height: 60vh; border-radius: 14px; background: #000; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); background: #222a35; border: 1px solid var(--line); padding: 11px 16px; border-radius: 12px;
+  font-size: 14.5px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.toast[hidden] { display: none; }
+.toast.err { border-color: var(--err); }
+
+footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373; }
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Video İndirici</h1>
+    <p class="sub">Instagram, X ve TikTok videolarını en yüksek kalitede indir.</p>
+  </header>
+
+  <section class="card" id="inputCard">
+    <label for="url" class="sr">Video linki</label>
+    <div class="field">
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Linki buraya yapıştır…">
+      <button id="clearBtn" class="icon" type="button" aria-label="Temizle" hidden>✕</button>
+    </div>
+
+    <button id="pasteBtn" class="btn primary big" type="button">
+      <span class="ico">📋</span> Son kopyalanan linki yapıştır
+    </button>
+    <button id="goBtn" class="btn ghost" type="button">İndir</button>
+
+    <p class="hint" id="hint">Link yapıştırılır yapıştırılmaz indirme otomatik başlar.</p>
+  </section>
+
+  <section class="card" id="progressCard" hidden>
+    <div class="row">
+      <span class="chip" id="platform"></span>
+      <span class="label" id="stage">Hazırlanıyor…</span>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <section class="card" id="resultCard" hidden>
+    <video id="preview" controls playsinline preload="metadata"></video>
+    <p class="meta" id="resultMeta"></p>
+    <div class="actions">
+      <button id="shareBtn" class="btn share big" type="button">
+        <span class="ico">📤</span> WhatsApp / Instagram'da paylaş
+      </button>
+      <button id="saveBtn" class="btn ghost" type="button">Tekrar kaydet</button>
+      <button id="newBtn" class="btn ghost" type="button">Yeni video</button>
+    </div>
+    <p class="hint" id="shareHint"></p>
+  </section>
+
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <footer>Yalnızca kendi içeriklerini ya da indirme izni olan videoları indir. Telif haklarına saygı göster.</footer>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const urlInput = $("url"), clearBtn = $("clearBtn"), pasteBtn = $("pasteBtn"), goBtn = $("goBtn");
+  const hint = $("hint"), inputCard = $("inputCard");
+  const progressCard = $("progressCard"), platformEl = $("platform"), stageEl = $("stage"), fill = $("fill"), meta = $("meta");
+  const resultCard = $("resultCard"), preview = $("preview"), resultMeta = $("resultMeta");
+  const shareBtn = $("shareBtn"), saveBtn = $("saveBtn"), newBtn = $("newBtn"), shareHint = $("shareHint");
+  const toastEl = $("toast");
+
+  const URL_RE = /https?:\/\/[^\s<>"']+/i;
+  const PLATFORMS = [
+    { name: "Instagram", hosts: ["instagram.com", "instagr.am"] },
+    { name: "X (Twitter)", hosts: ["twitter.com", "x.com"] },
+    { name: "TikTok", hosts: ["tiktok.com"] },
+  ];
+
+  let busy = false;
+  let currentFile = null;      // File nesnesi (paylaşım için)
+  let currentBlobUrl = null;
+
+  // ---------- yardımcılar
+  function extractUrl(text) {
+    const m = (text || "").match(URL_RE);
+    return m ? m[0].replace(/[.,;:!?)\]}»”'"]+$/, "") : null;
+  }
+  function detectPlatform(url) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      return PLATFORMS.find((p) => p.hosts.some((h) => host === h || host.endsWith("." + h))) || null;
+    } catch { return null; }
+  }
+  let toastTimer;
+  function toast(msg, isErr = false) {
+    toastEl.textContent = msg;
+    toastEl.className = "toast" + (isErr ? " err" : "");
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toastEl.hidden = true), 4200);
+  }
+  function setProgress(pct, stage, extra = "") {
+    fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if (stage) stageEl.textContent = stage;
+    meta.textContent = extra;
+  }
+  function fmtMB(bytes) { return (bytes / 1048576).toFixed(1) + " MB"; }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function resetUI() {
+    busy = false;
+    progressCard.hidden = true;
+    resultCard.hidden = true;
+    inputCard.hidden = false;
+    pasteBtn.disabled = goBtn.disabled = false;
+    if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
+    currentFile = null;
+    preview.removeAttribute("src");
+    preview.load();
+  }
+  function fail(msg) {
+    toast(msg, true);
+    hint.textContent = msg;
+    hint.classList.add("err");
+    progressCard.hidden = true;
+    inputCard.hidden = false;
+    pasteBtn.disabled = goBtn.disabled = false;
+    busy = false;
+  }
+
+  // ---------- ana akış
+  async function start(raw) {
+    if (busy) return;
+    const url = extractUrl(raw);
+    hint.classList.remove("err");
+    if (!url) return fail("Panoda geçerli bir link bulunamadı.");
+    const platform = detectPlatform(url);
+    if (!platform) return fail("Sadece Instagram, X (Twitter) ve TikTok linkleri destekleniyor.");
+
+    busy = true;
+    pasteBtn.disabled = goBtn.disabled = true;
+    urlInput.value = url;
+    clearBtn.hidden = false;
+    platformEl.textContent = platform.name;
+    inputCard.hidden = true;
+    resultCard.hidden = true;
+    progressCard.hidden = false;
+    setProgress(2, "Video aranıyor…");
+
+    try {
+      const res = await fetch("/api/start", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "İstek başarısız.");
+
+      // 1) sunucu videoyu indirir (0 → 80%)
+      let st;
+      for (;;) {
+        await sleep(700);
+        const r = await fetch("/api/status/" + data.id);
+        st = await r.json();
+        if (st.status === "error") throw new Error(st.error || "Video indirilemedi.");
+        const q = st.height ? ` · ${st.height}p` : "";
+        if (st.status === "done") break;
+        if (st.status === "processing") setProgress(78, "Video hazırlanıyor…", (st.title || "") + q);
+        else if (st.status === "queued") setProgress(3, "Sırada bekleniyor…");
+        else setProgress(3 + (st.progress || 0) * 0.75, "En yüksek kalite indiriliyor…", (st.title || "") + q);
+      }
+
+      // 2) cihaza aktar (80 → 100%)
+      setProgress(80, "Cihazına aktarılıyor…", st.title || "");
+      const fileRes = await fetch("/api/file/" + data.id);
+      if (!fileRes.ok) throw new Error("Dosya alınamadı.");
+      const total = +fileRes.headers.get("Content-Length") || 0;
+      const reader = fileRes.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        if (total) setProgress(80 + (got / total) * 20, "Cihazına aktarılıyor…", `${fmtMB(got)} / ${fmtMB(total)}`);
+      }
+      const blob = new Blob(chunks, { type: "video/mp4" });
+      currentFile = new File([blob], st.filename || "video.mp4", { type: "video/mp4" });
+      currentBlobUrl = URL.createObjectURL(blob);
+
+      setProgress(100, "Tamamlandı");
+      showResult(st);
+      saveToDevice();               // indirme otomatik başlar
+    } catch (e) {
+      fail(e.message || "Bir şeyler ters gitti.");
+    }
+  }
+
+  function showResult(st) {
+    progressCard.hidden = true;
+    resultCard.hidden = false;
+    preview.src = currentBlobUrl;
+    const q = st.height ? `${st.height}p · ` : "";
+    resultMeta.textContent = `${q}${fmtMB(currentFile.size)} · ${currentFile.name}`;
+
+    const canShare = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [currentFile] }));
+    shareHint.textContent = canShare
+      ? "Paylaş'a bas, açılan listeden WhatsApp ya da Instagram'ı seç."
+      : "Bu tarayıcı dosya paylaşımını desteklemiyor. Video cihazına indirildi; WhatsApp veya Instagram'dan oradan ekleyebilirsin.";
+    busy = false;
+  }
+
+  function saveToDevice() {
+    if (!currentFile || !currentBlobUrl) return;
+    const a = document.createElement("a");
+    a.href = currentBlobUrl;
+    a.download = currentFile.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function share() {
+    if (!currentFile) return;
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [currentFile] })) {
+        await navigator.share({ files: [currentFile], title: "Video" });
+      } else {
+        saveToDevice();
+        toast("Bu tarayıcı paylaşımı desteklemiyor, video indirildi.");
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") toast("Paylaşım açılamadı: " + (e.message || e.name), true);
+    }
+  }
+
+  // ---------- olaylar
+  pasteBtn.addEventListener("click", async () => {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("unsupported");
+      const text = await navigator.clipboard.readText();
+      start(text);
+    } catch {
+      urlInput.focus();
+      fail("Pano okunamadı. Kutuya uzun basıp “Yapıştır”ı seç, indirme kendiliğinden başlar.");
+    }
+  });
+
+  urlInput.addEventListener("paste", (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData("text");
+    e.preventDefault();
+    start(text);
+  });
+  urlInput.addEventListener("input", () => {
+    clearBtn.hidden = !urlInput.value;
+    hint.classList.remove("err");
+  });
+  urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") start(urlInput.value); });
+  goBtn.addEventListener("click", () => start(urlInput.value));
+  clearBtn.addEventListener("click", () => { urlInput.value = ""; clearBtn.hidden = true; urlInput.focus(); });
+
+  shareBtn.addEventListener("click", share);
+  saveBtn.addEventListener("click", saveToDevice);
+  newBtn.addEventListener("click", () => { urlInput.value = ""; clearBtn.hidden = true; resetUI(); });
+})();
+
+</script>
+</body>
+</html>
+'''
+
+
 # ---------------------------------------------------------------- rotalar
 @app.get("/")
 def index():
-    return send_from_directory("static", "index.html")
+    return Response(INDEX_HTML, mimetype="text/html")
 
 
 @app.post("/api/start")
