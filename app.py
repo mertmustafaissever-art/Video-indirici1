@@ -185,102 +185,143 @@ INDEX_HTML = r'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1116">
-<title>Video İndirici</title>
+<meta name="theme-color" content="#ffd6e4">
+<title>Fatma'nın Video İndiricisi 💕</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💖%3C/text%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #0e1116;
-  --card: #171b22;
-  --line: #262c36;
-  --text: #eef1f6;
-  --muted: #8f9aab;
-  --accent: #ff4d6d;
-  --accent-2: #ff8a4c;
+  --bg1: #ffe3ee;
+  --bg2: #ffd0e2;
+  --card: rgba(255, 255, 255, .78);
+  --line: #ffc2d8;
+  --text: #4a1f33;
+  --muted: #a0607a;
+  --pink: #ff4f8b;
+  --pink2: #ff8fb1;
   --ok: #25d366;
-  --err: #ff6b6b;
-  --r: 18px;
+  --err: #d6336c;
+  --r: 24px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text);
+html, body { margin: 0; color: var(--text);
   font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
 body { min-height: 100vh; background:
-  radial-gradient(900px 500px at 85% -10%, rgba(255,77,109,.16), transparent 60%),
-  radial-gradient(700px 400px at -10% 10%, rgba(255,138,76,.10), transparent 60%), var(--bg); }
-.wrap { max-width: 520px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
-header { margin-bottom: 22px; }
-h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
-.sub { margin: 0; color: var(--muted); }
+  radial-gradient(700px 420px at 90% -5%, #ffb3d1 0%, transparent 60%),
+  radial-gradient(600px 400px at -10% 15%, #ffc9a8 0%, transparent 55%),
+  linear-gradient(180deg, var(--bg1), var(--bg2)); background-attachment: fixed; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+/* arka planda yükselen kalpler */
+.bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.bg span { position: absolute; bottom: -40px; opacity: 0; animation: rise linear infinite; }
+@keyframes rise {
+  0% { transform: translateY(0) rotate(-10deg); opacity: 0; }
+  10% { opacity: .55; }
+  90% { opacity: .35; }
+  100% { transform: translateY(-115vh) rotate(14deg); opacity: 0; }
+}
+
+.wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto;
+  padding: calc(26px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+
+header { text-align: center; margin-bottom: 20px; }
+.crown { font-size: 46px; display: inline-block; animation: beat 1.4s ease-in-out infinite; filter: drop-shadow(0 6px 10px rgba(255,79,139,.35)); }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+h1 span { background: linear-gradient(90deg, var(--pink), #ff8a5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { margin: 0; color: var(--muted); font-weight: 600; }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r);
+  padding: 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(255, 79, 139, .15); animation: pop .45s cubic-bezier(.2, 1.4, .4, 1); }
 .card[hidden] { display: none; }
+@keyframes pop { from { transform: scale(.94) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .field { position: relative; }
-input[type=url] { width: 100%; padding: 15px 44px 15px 14px; border-radius: 14px; border: 1px solid var(--line);
-  background: #11151b; color: var(--text); font-size: 16px; outline: none; }
-input[type=url]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,77,109,.18); }
-input::placeholder { color: #5d6776; }
+input[type=url] { width: 100%; padding: 15px 44px 15px 16px; border-radius: 16px; border: 1.5px solid var(--line);
+  background: #fff; color: var(--text); font-size: 16px; outline: none; }
+input[type=url]:focus { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(255,79,139,.18); }
+input::placeholder { color: #d6a3b7; }
 .icon { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
 .icon[hidden] { display: none; }
 
-.btn { border: 0; border-radius: 14px; padding: 13px 16px; font-size: 16px; font-weight: 600; cursor: pointer;
+.btn { border: 0; border-radius: 16px; padding: 13px 16px; font-size: 16px; font-weight: 700; cursor: pointer;
   color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  transition: transform .08s ease, opacity .15s; }
-.btn:active { transform: scale(.98); }
-.btn:disabled { opacity: .5; cursor: default; }
+  transition: transform .1s ease, opacity .15s, box-shadow .2s; position: relative; overflow: hidden; }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .55; cursor: default; }
 .btn.big { padding: 16px; font-size: 17px; }
-.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
-.btn.share { background: var(--ok); color: #06210f; }
-.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
-.ico { font-size: 18px; }
+.btn.primary { background: linear-gradient(135deg, var(--pink), #ff7ab0); color: #fff; box-shadow: 0 8px 20px rgba(255,79,139,.4); }
+.btn.share { background: linear-gradient(135deg, #2bd96b, #19b857); color: #fff; box-shadow: 0 8px 20px rgba(37,211,102,.35); }
+.btn.ghost { background: rgba(255,255,255,.7); border: 1.5px solid var(--line); color: var(--pink); }
+.ico { font-size: 19px; }
+.btn.primary .ico { animation: beat 1.4s ease-in-out infinite; }
 
-.hint { margin: 0; font-size: 13.5px; color: var(--muted); }
-.hint.err { color: var(--err); }
+.hint { margin: 0; font-size: 13.5px; color: var(--muted); text-align: center; }
+.hint.err { color: var(--err); font-weight: 600; }
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.chip { padding: 4px 10px; border-radius: 999px; background: #222a35; font-size: 13px; font-weight: 600; }
-.label { color: var(--muted); font-size: 14.5px; }
-.bar { height: 10px; border-radius: 99px; background: #222a35; overflow: hidden; }
-.fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width .3s ease; }
-.meta { margin: 0; font-size: 13.5px; color: var(--muted); min-height: 1.3em; }
+.chip { padding: 4px 12px; border-radius: 999px; background: #ffe0ec; color: var(--pink); font-size: 13px; font-weight: 700; }
+.label { color: var(--muted); font-size: 14.5px; font-weight: 600; }
+.bar { height: 14px; border-radius: 99px; background: #ffe0ec; overflow: hidden; }
+.fill { height: 100%; width: 0; border-radius: 99px; transition: width .3s ease;
+  background: linear-gradient(90deg, var(--pink2), var(--pink), #ff8a5c); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.meta { margin: 0; font-size: 13.5px; color: var(--muted); min-height: 1.3em; text-align: center; }
+.done { margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: var(--pink); }
 
-video { width: 100%; max-height: 60vh; border-radius: 14px; background: #000; }
+video { width: 100%; max-height: 58vh; border-radius: 18px; background: #000; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .actions { display: flex; flex-direction: column; gap: 10px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  max-width: calc(100% - 32px); background: #222a35; border: 1px solid var(--line); padding: 11px 16px; border-radius: 12px;
-  font-size: 14.5px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.toast { position: fixed; z-index: 5; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); background: #fff; border: 1.5px solid var(--line); color: var(--text); padding: 11px 16px; border-radius: 14px;
+  font-size: 14.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(255,79,139,.25); }
 .toast[hidden] { display: none; }
-.toast.err { border-color: var(--err); }
+.toast.err { border-color: var(--err); color: var(--err); }
 
-footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373; }
+footer { margin-top: 22px; text-align: center; font-size: 17px; font-weight: 800; color: var(--pink); }
+
+/* tıklayınca fışkıran kalpler */
+.burst { position: fixed; z-index: 9; pointer-events: none; font-size: 22px; left: 0; top: 0;
+  animation: fly var(--dur, 1.1s) cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes fly {
+  0% { transform: translate(-50%, -50%) scale(.3); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(var(--s, 1)) rotate(var(--rot, 0deg)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg, .crown, .btn.primary .ico, .fill, .card { animation: none; }
+  .burst { animation-duration: .01s; }
+}
 
 </style>
 </head>
 <body>
+<div class="bg" id="bg" aria-hidden="true"></div>
+
 <main class="wrap">
   <header>
-    <h1>Video İndirici</h1>
-    <p class="sub">Instagram, X ve TikTok videolarını en yüksek kalitede indir.</p>
+    <div class="crown" aria-hidden="true">💖</div>
+    <h1>Fatma'nın<br><span>Video İndiricisi</span></h1>
+    <p class="sub">Kocan Mert, indirmene yardımcı oluyor 🥰</p>
   </header>
 
   <section class="card" id="inputCard">
     <label for="url" class="sr">Video linki</label>
     <div class="field">
       <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="Linki buraya yapıştır…">
+             placeholder="Linki buraya yapıştır tatlım…">
       <button id="clearBtn" class="icon" type="button" aria-label="Temizle" hidden>✕</button>
     </div>
 
     <button id="pasteBtn" class="btn primary big" type="button">
-      <span class="ico">📋</span> Son kopyalanan linki yapıştır
+      <span class="ico">💌</span> Son kopyalanan linki yapıştır
     </button>
     <button id="goBtn" class="btn ghost" type="button">İndir</button>
 
-    <p class="hint" id="hint">Link yapıştırılır yapıştırılmaz indirme otomatik başlar.</p>
+    <p class="hint" id="hint">Yapıştırır yapıştırmaz indirme kendiliğinden başlar ✨</p>
   </section>
 
   <section class="card" id="progressCard" hidden>
@@ -293,21 +334,22 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
   </section>
 
   <section class="card" id="resultCard" hidden>
+    <p class="done">Videon hazır aşkım! 🎉</p>
     <video id="preview" controls playsinline preload="metadata"></video>
     <p class="meta" id="resultMeta"></p>
     <div class="actions">
       <button id="shareBtn" class="btn share big" type="button">
-        <span class="ico">📤</span> WhatsApp / Instagram'da paylaş
+        <span class="ico">💞</span> WhatsApp / Instagram'da paylaş
       </button>
       <button id="saveBtn" class="btn ghost" type="button">Tekrar kaydet</button>
-      <button id="newBtn" class="btn ghost" type="button">Yeni video</button>
+      <button id="newBtn" class="btn ghost" type="button">Yeni video 💕</button>
     </div>
     <p class="hint" id="shareHint"></p>
   </section>
 
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-  <footer>Yalnızca kendi içeriklerini ya da indirme izni olan videoları indir. Telif haklarına saygı göster.</footer>
+  <footer>Mert sana çok aşık 💖</footer>
 </main>
 <script>
 (() => {
@@ -329,6 +371,51 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
   let busy = false;
   let currentFile = null;      // File nesnesi (paylaşım için)
   let currentBlobUrl = null;
+
+
+  // ---------- kalp efektleri
+  const HEARTS = ["💖", "💕", "💗", "💘", "💝", "❤️", "💞", "🩷"];
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function burst(x, y, count = 14, power = 1) {
+    if (reduce) return;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("span");
+      el.className = "burst";
+      el.textContent = HEARTS[Math.floor(Math.random() * HEARTS.length)];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = (60 + Math.random() * 110) * power;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+      el.style.setProperty("--dy", Math.sin(ang) * dist - 70 * power + "px");
+      el.style.setProperty("--s", (0.8 + Math.random() * 1.1).toFixed(2));
+      el.style.setProperty("--rot", (Math.random() * 60 - 30).toFixed(0) + "deg");
+      el.style.setProperty("--dur", (0.9 + Math.random() * 0.7).toFixed(2) + "s");
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1800);
+    }
+  }
+  function burstFromEvent(e, n, p) {
+    const r = e.currentTarget.getBoundingClientRect();
+    burst(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2, n, p);
+  }
+  function celebrate() {
+    const w = innerWidth, h = innerHeight;
+    [0.2, 0.5, 0.8].forEach((fx, i) => setTimeout(() => burst(w * fx, h * 0.4, 16, 1.4), i * 180));
+  }
+  (function floatingHearts() {
+    if (reduce) return;
+    const bg = document.getElementById("bg");
+    for (let i = 0; i < 16; i++) {
+      const s = document.createElement("span");
+      s.textContent = HEARTS[i % HEARTS.length];
+      s.style.left = Math.random() * 100 + "%";
+      s.style.fontSize = 14 + Math.random() * 22 + "px";
+      s.style.animationDuration = 9 + Math.random() * 10 + "s";
+      s.style.animationDelay = -Math.random() * 14 + "s";
+      bg.appendChild(s);
+    }
+  })();
 
   // ---------- yardımcılar
   function extractUrl(text) {
@@ -383,9 +470,9 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
     if (busy) return;
     const url = extractUrl(raw);
     hint.classList.remove("err");
-    if (!url) return fail("Panoda geçerli bir link bulunamadı.");
+    if (!url) return fail("Panoda bir link bulamadım tatlım, önce linki kopyala 💌");
     const platform = detectPlatform(url);
-    if (!platform) return fail("Sadece Instagram, X (Twitter) ve TikTok linkleri destekleniyor.");
+    if (!platform) return fail("Sadece Instagram, X (Twitter) ve TikTok linklerini indirebiliyorum 🥺");
 
     busy = true;
     pasteBtn.disabled = goBtn.disabled = true;
@@ -395,7 +482,7 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
     inputCard.hidden = true;
     resultCard.hidden = true;
     progressCard.hidden = false;
-    setProgress(2, "Video aranıyor…");
+    setProgress(2, "Videon aranıyor… 🔍");
 
     try {
       const res = await fetch("/api/start", {
@@ -413,13 +500,13 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
         if (st.status === "error") throw new Error(st.error || "Video indirilemedi.");
         const q = st.height ? ` · ${st.height}p` : "";
         if (st.status === "done") break;
-        if (st.status === "processing") setProgress(78, "Video hazırlanıyor…", (st.title || "") + q);
-        else if (st.status === "queued") setProgress(3, "Sırada bekleniyor…");
-        else setProgress(3 + (st.progress || 0) * 0.75, "En yüksek kalite indiriliyor…", (st.title || "") + q);
+        if (st.status === "processing") setProgress(78, "Videon hazırlanıyor… 🎀", (st.title || "") + q);
+        else if (st.status === "queued") setProgress(3, "Sırada bekliyoruz… ⏳");
+        else setProgress(3 + (st.progress || 0) * 0.75, "En güzel kalitede indiriliyor… 💗", (st.title || "") + q);
       }
 
       // 2) cihaza aktar (80 → 100%)
-      setProgress(80, "Cihazına aktarılıyor…", st.title || "");
+      setProgress(80, "Telefonuna geliyor… 📲", st.title || "");
       const fileRes = await fetch("/api/file/" + data.id);
       if (!fileRes.ok) throw new Error("Dosya alınamadı.");
       const total = +fileRes.headers.get("Content-Length") || 0;
@@ -431,14 +518,15 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
         if (done) break;
         chunks.push(value);
         got += value.length;
-        if (total) setProgress(80 + (got / total) * 20, "Cihazına aktarılıyor…", `${fmtMB(got)} / ${fmtMB(total)}`);
+        if (total) setProgress(80 + (got / total) * 20, "Telefonuna geliyor… 📲", `${fmtMB(got)} / ${fmtMB(total)}`);
       }
       const blob = new Blob(chunks, { type: "video/mp4" });
       currentFile = new File([blob], st.filename || "video.mp4", { type: "video/mp4" });
       currentBlobUrl = URL.createObjectURL(blob);
 
-      setProgress(100, "Tamamlandı");
+      setProgress(100, "Tamamlandı 🎉");
       showResult(st);
+      celebrate();
       saveToDevice();               // indirme otomatik başlar
     } catch (e) {
       fail(e.message || "Bir şeyler ters gitti.");
@@ -454,7 +542,7 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
 
     const canShare = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [currentFile] }));
     shareHint.textContent = canShare
-      ? "Paylaş'a bas, açılan listeden WhatsApp ya da Instagram'ı seç."
+      ? "Paylaş'a bas, açılan listeden WhatsApp ya da Instagram'ı seç 💕"
       : "Bu tarayıcı dosya paylaşımını desteklemiyor. Video cihazına indirildi; WhatsApp veya Instagram'dan oradan ekleyebilirsin.";
     busy = false;
   }
@@ -484,7 +572,8 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
   }
 
   // ---------- olaylar
-  pasteBtn.addEventListener("click", async () => {
+  pasteBtn.addEventListener("click", async (e) => {
+    burstFromEvent(e, 16, 1.1);
     try {
       if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("unsupported");
       const text = await navigator.clipboard.readText();
@@ -498,6 +587,7 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
   urlInput.addEventListener("paste", (e) => {
     const text = (e.clipboardData || window.clipboardData).getData("text");
     e.preventDefault();
+    burst(innerWidth / 2, urlInput.getBoundingClientRect().top, 12, 1);
     start(text);
   });
   urlInput.addEventListener("input", () => {
@@ -505,12 +595,12 @@ footer { margin-top: 20px; text-align: center; font-size: 12.5px; color: #596373
     hint.classList.remove("err");
   });
   urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") start(urlInput.value); });
-  goBtn.addEventListener("click", () => start(urlInput.value));
+  goBtn.addEventListener("click", (e) => { burstFromEvent(e, 12, 1); start(urlInput.value); });
   clearBtn.addEventListener("click", () => { urlInput.value = ""; clearBtn.hidden = true; urlInput.focus(); });
 
-  shareBtn.addEventListener("click", share);
-  saveBtn.addEventListener("click", saveToDevice);
-  newBtn.addEventListener("click", () => { urlInput.value = ""; clearBtn.hidden = true; resetUI(); });
+  shareBtn.addEventListener("click", (e) => { burstFromEvent(e, 18, 1.2); share(); });
+  saveBtn.addEventListener("click", (e) => { burstFromEvent(e, 8, 0.8); saveToDevice(); });
+  newBtn.addEventListener("click", (e) => { burstFromEvent(e, 10, 0.9); urlInput.value = ""; clearBtn.hidden = true; resetUI(); });
 })();
 
 </script>
