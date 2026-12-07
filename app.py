@@ -55,7 +55,16 @@ def is_allowed(url: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
 
 
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def friendly_error(msg: str) -> str:
+    detail = ANSI_RE.sub("", msg).replace("ERROR:", "").strip()
+    detail = re.sub(r"\s*;?\s*please report this issue.*$", "", detail, flags=re.I | re.S)[:220]
+    return _friendly(msg) + " (Ayrıntı: " + detail + ")"
+
+
+def _friendly(msg: str) -> str:
     m = msg.lower()
     if any(k in m for k in ("login", "log in", "cookies", "sign in", "authentication")):
         return "Bu video giriş gerektiriyor (özel hesap ya da Instagram kısıtlaması). Sunucuya cookies.txt eklemen gerekebilir."
@@ -623,6 +632,9 @@ def api_start():
         return jsonify(error="Geçerli bir link bulunamadı."), 400
     if not is_allowed(url):
         return jsonify(error="Sadece Instagram, X (Twitter) ve TikTok linkleri destekleniyor."), 400
+    p = urlparse(url)
+    if p.hostname and p.hostname.lower().split(".")[-2:] in (["x", "com"], ["twitter", "com"]):
+        url = f"https://{p.hostname}{p.path}"  # ?s=46&t=... gibi parametreleri at
     if rate_limited(client_ip()):
         return jsonify(error="Çok fazla istek gönderdin, birkaç dakika sonra tekrar dene."), 429
 
